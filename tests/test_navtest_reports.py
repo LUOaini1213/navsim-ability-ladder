@@ -253,14 +253,17 @@ class ReadmeProse(unittest.TestCase):
 
     def test_a_log_cluster_quote_needs_its_file(self):
         # The controlled-study branch (#2) quotes log-cluster intervals from
-        # results/navtest/clustered.json. Here that file does not exist yet, so the
-        # quote is a mismatch instead of passing unchecked.
-        problems = self._problems('Giving the speed model the GT',
-                                  u'Averaged over the seeds and resampled by log, rule path minus learned path '
-                                  u'is −0.006 [−0.018, +0.006]. Giving the speed model the GT')
+        # results/navtest/clustered.json. Without that file the quote is a mismatch instead
+        # of passing unchecked; with it, README carries the quote and a wrong digit is caught.
+        quote = u'is −0.006 [−0.018, +0.006]'
         if os.path.exists(os.path.join(ROOT, 'results', 'navtest', 'clustered.json')):
-            self.assertEqual(problems, [])
+            problems = self._problems(quote, u'is −0.006 [−0.018, +0.007]')
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn('log-cluster "map input: rule path vs full pose" CI high: README +0.007', problems[0])
         else:
+            problems = self._problems('Giving the speed model the GT',
+                                      u'Averaged over the seeds and resampled by log, rule path minus learned '
+                                      u'path ' + quote + u'. Giving the speed model the GT')
             self.assertEqual(problems, ['README quotes results/navtest/clustered.json, '
                                         'which is not in this checkout'])
 
