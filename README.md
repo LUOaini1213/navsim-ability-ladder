@@ -103,8 +103,8 @@ training objective. Eighty-eight dimensions of perfect perception cost this mode
 capacity it needed elsewhere.
 
 **4. The ground-truth centerline alone puts a small MLP in TransFuser's range
-(a privileged upper bound).** `kin+map` is given the ground-truth on-route
-centerline, so like the `Priv*` rungs it is an upper bound, not a result. With the
+(privileged input, not a deployable planner).** `kin+map` is given the ground-truth
+on-route centerline, so like the `Priv*` rungs it is a reference, not a result. With the
 fixed recipe it averages 0.823 over three seeds, against TransFuser's published
 0.839 (quoted, not reproduced) — from an 88-dimensional input and three hidden
 layers. The best of the seven regularisation settings reaches 0.841, but all seven
