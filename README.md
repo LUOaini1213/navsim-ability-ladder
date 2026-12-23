@@ -324,7 +324,7 @@ zero. They are reported as suggestive, not established. GT boxes go the other wa
 +0.013 with an interval spanning zero on all 563 scenes, +0.058 [+0.024, +0.098]
 on the 135 held-out ones, so at this size the box effect is not settled in either
 direction. *(navtest has no such problem: navtrain and navtest share no logs, and
-there the boxes add +0.040 [+0.035, +0.044].)*
+there the boxes add +0.040 [+0.034, +0.044].)*
 
 ## Re-running every agent
 

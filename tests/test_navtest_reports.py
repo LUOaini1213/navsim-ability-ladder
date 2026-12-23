@@ -237,6 +237,11 @@ class ReadmeProse(unittest.TestCase):
         problems = self._problems('**+0.296 [+0.288,', u'**+0.296 [−0.288,')
         self.assertEqual(problems, ['claim 1 map gain CI low: README -0.288 vs CSV +0.2876'])
 
+    def test_the_navtest_interval_repeated_in_the_563_scene_section_is_checked(self):
+        problems = self._problems('there the boxes add +0.040 [+0.034,', 'there the boxes add +0.040 [+0.035,')
+        self.assertEqual(problems, ['box gain repeated in the 563-scene section CI low: '
+                                    'README +0.035 vs CSV +0.0345'])
+
     def test_a_wrong_verdict_is_caught(self):
         problems = self._problems('box effect on its own is not significant in\ntwo seeds of three',
                                   'box effect on its own is not significant in\none seeds of three')

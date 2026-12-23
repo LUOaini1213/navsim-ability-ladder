@@ -520,6 +520,11 @@ def _check_prose(R, text, readme, problems):
     m = P.find('claim 1, box gain', r'adding ground-truth detection boxes and a brake is \*\*' + IV + r'\*\*')
     if m:
         P.iv('claim 1 box gain', m, 1, R.delta('kin', 'privbrake'))
+    # The 563-scene sections quote that navtest interval once more, outside PROSE_SECTIONS.
+    flat = re.sub(r'\s+', ' ', text).replace(u'−', '-')
+    m = re.search(r'there the boxes add ' + IV, flat)
+    if m:
+        P.iv('box gain repeated in the 563-scene section', m, 1, R.delta('kin', 'privbrake'))
     m = P.find('claim 1, sub-scores', r'\(DAC ' + SN + r'\); the boxes buy collision avoidance \(NC ' + SN
                + r'\) and hand back progress \(EP ' + SN + r'\)')
     if m:
