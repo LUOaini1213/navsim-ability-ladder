@@ -2,11 +2,13 @@
 
 [![ci](https://github.com/LUOaini1213/navsim-ability-ladder/actions/workflows/ci.yml/badge.svg)](https://github.com/LUOaini1213/navsim-ability-ladder/actions/workflows/ci.yml)
 
-Instead of training one planner and reporting a number, this builds a **ladder of
-agents where each rung adds exactly one piece of information**, scores them all
-on the same metric cache, and attributes the gaps. Then it asks the two questions
+This builds a **ladder of planners with different information and control laws**,
+scores them on the same metric cache, and investigates the gaps. Rule-based
+rungs are descriptive comparisons, not pure causal information interventions;
+the learned factorial holds the architecture/training recipe fixed. It asks
+the two questions
 the ladder sets up: *which slot can a learned component actually fill*, and *does
-the open-loop loss you train on tell you which model to ship*.
+imitation loss rank models the same way as the planning metric*.
 
 The study now runs on the full **`navtest` split: 12,146 scenes, 136 logs**, with
 the learned models trained on **navtrain (103,288 scenes, 1,192 logs)**, three
@@ -26,14 +28,20 @@ table and confidence interval reproduces from a plain clone with no dataset, no
 devkit and no GPU:
 
 ```bash
-python -m unittest discover -s tests -v              # regenerates every report and compares byte for byte
+python -m unittest discover -s tests -p test_reports_reproduce.py -v  # archived v1 reports only, byte-for-byte
 python analysis/analyze_navtest.py                   # -> results/navtest/*.md   (12,146 scenes, 56 runs)
 python analysis/analyze_openloop_csv.py              # -> results/navtest/openloop_summary.md
 python analysis/analyze_ci.py                        # -> results/ci_report.md   (the 563-scene study)
 python analysis/analyze_navtest.py --check README.md # the navtest numbers below, recomputed
 python analysis/make_summary.py --check README.md    # the 563-scene numbers below, recomputed
+python analysis/failure_taxonomy_verify.py readme README.md   # the failure-taxonomy numbers below
 python analysis/analyze_openloop_csv.py --check README.md   # the rank correlations below, recomputed
 ```
+
+The complete newer test suite is a different check: some tests import the ML
+runtime or use the local controlled-study inputs. Its environment and execution
+constraints are in [the reproducibility guide](docs/REPRODUCIBILITY.md). Rebuilding
+the archived reports does not reproduce the new controlled experiments.
 
 **The pipeline reproduces the published baselines.** On the same cache, in
 percent: ConstantVelocity 20.7 (paper 20.6), the official EgoStatusMLP
@@ -43,8 +51,29 @@ not downloaded here — so it is quoted, never reproduced.
 
 ## The ladder on navtest
 
+**2026-10-09 statistical audit:** [log-cluster intervals](results/navtest/clustered.md)
+account for dependence among scenes in the same recording. The dropout contrast
+and rule-path versus full-pose comparison include zero under this analysis.
+Treat the scene-bootstrap claims below as historical exploratory results; see
+the [research audit](docs/RESEARCH_STATUS.md) for revised claims and implementation
+limitations. Reproduce with `python analysis/analyze_clustered.py`.
+
+The 136 segmented logs come from **44 original driving sessions**.
+[Session-cluster intervals](results/navtest/session_clustered.md) are the more
+conservative sensitivity analysis: the boxes-without-map effect now includes
+zero, while the negative boxes-with-map interaction remains. Reproduce with
+`python analysis/analyze_clustered.py --cluster session`.
+The [v2 execution record](docs/EXECUTION_STATUS.md) separates completed audits
+from the controlled experiments, which are **infrastructure only**: core training
+finished, every evaluation and scoring process was stopped on 2026-10-09, and
+they produced no PDMS result ([status](results/mechanism_v2/README.md)).
+The [paper plan](docs/PAPER_PLAN_2026-10-09.md) and
+[closest-prior review](docs/CLOSEST_PRIOR_REVIEW.md) define the narrower controlled
+question. This study's implementation-v2 label does not mean NAVSIM benchmark v2.
+
 12,146 scenes, one metric cache. `Priv*` and `Human` consume ground truth or map
-privilege: they are **upper bounds, not results**. Full sub-scores, failure rates
+privilege: they are **privileged references, not deployable competitors** (the
+rule-based variants are not guaranteed upper bounds). Full sub-scores, failure rates
 and paired intervals in [`results/navtest/ladder.md`](results/navtest/ladder.md).
 
 | agent | what it sees | PDMS | DAC |
@@ -61,11 +90,13 @@ and paired intervals in [`results/navtest/ladder.md`](results/navtest/ladder.md)
 | PrivMapGTSpd | GT map path, human speed | 0.835 | 0.927 |
 | Human | logged future | 0.946 | 1.000 |
 
-**1. The map is worth about seven times what ground-truth boxes are worth.**
+**1. These rule-planner changes have a roughly sevenfold difference in score gain.**
 On the kinematic rung, adding the on-route centerline is **+0.296 [+0.288,
 +0.305]**; adding ground-truth detection boxes and a brake is **+0.040 [+0.034,
 +0.044]**. The map buys drivable-area compliance (DAC +0.295); the boxes buy
 collision avoidance (NC +0.065) and hand back progress (EP −0.042).
+Information and control law change together here; the ratio is not a causal
+value of map versus object information.
 
 **2. Past the map, speed and path headroom look comparable; the as-scored gap is
 mostly a comfort artefact.** With the path fixed to the centerline, swapping the
@@ -83,7 +114,10 @@ geometry; fixing the resampling and rescoring `PrivGTPathKin` would settle it.
 
 A 2×2 factorial: one MLP per cell regresses the eight future poses from ego
 kinematics (8 dims), optionally the centerline (20×4) and optionally the nearest
-eight dynamic GT boxes plus the lead gap (8×11 + 2). Three seeds each, trained on
+eight selected current GT boxes plus the lead gap (8×11 + 2). The selected categories
+are vehicle, pedestrian, bicycle and generic_object; the last is not in upstream
+AGENT_TYPES, and bicycle/generic objects share zero vehicle/pedestrian indicators.
+This is not complete dynamic perception. Three seeds each, trained on
 navtrain, checkpoint = last epoch (never selected by validation loss). Per-seed
 values and every interval: [`results/navtest/factorial.md`](results/navtest/factorial.md).
 
@@ -96,11 +130,17 @@ values and every interval: [`results/navtest/factorial.md`](results/navtest/fact
 
 **3. Ground-truth perception is not a free input.** The map effect is large in
 every seed (+0.163 to +0.209). The box effect on its own is not significant in
-two seeds of three — and once the model already has the map it is significantly
-**negative in all three**: −0.044, −0.031, −0.047, every interval excluding zero.
-The open-loop loss barely moves (0.290 → 0.295), so this is invisible to the
-training objective. Eighty-eight dimensions of perfect perception cost this model
-capacity it needed elsewhere.
+two seeds of three — and once the model already has the map it is **negative in
+all three**: −0.044, −0.031, −0.047, every scene-level bootstrap interval
+excluding zero. The failure taxonomy below adds two caveats: clustered by
+driving session, seed 1's interval reaches zero ([−0.064, +0.000]); and
+Singapore's 1,914 scenes, from only two sessions, carry 54% of the penalty —
+without Singapore it is −0.022 and seed 1 is no longer significant. The
+open-loop loss barely moves (0.290 → 0.295), so this is invisible to the
+training objective. Encoding, optimization and additional lead
+features remain competing explanations; this comparison does not isolate a
+capacity mechanism. In the taxonomy the cost shows up as more drivable-area and
+TTC failures, not slower plans.
 
 **4. The ground-truth centerline alone puts a small MLP in TransFuser's range
 (privileged input, not a deployable planner).** `kin+map` is given the ground-truth
@@ -135,8 +175,10 @@ all three intervals excluding zero) and recovers about two thirds of the distanc
 to the human speed profile. Letting the model draw the line instead is unstable
 in direction. With the speed learned, the swap is +0.004 (interval spans zero),
 −0.008 and +0.022 — the last two intervals both exclude zero and point opposite
-ways. With the speed held to the rule, the only comparison in which nothing but
-the path changes, it is +0.002 (spans zero), +0.021 and +0.039: two of three
+ways; averaged over the seeds and resampled by log, rule path minus learned path
+is −0.006 [−0.018, +0.006] ([log-cluster intervals](results/navtest/clustered.md)).
+With the speed held to the rule, the only comparison in which nothing but the
+path changes, it is +0.002 (spans zero), +0.021 and +0.039: two of three
 significantly positive, three-seed mean 0.806 against the rule path's 0.785. So
 the honest reading is that one seed's path result does not survive the next
 seed's, not that the learned path cannot help. Giving the speed model the GT
@@ -169,13 +211,16 @@ the seven that remain give −0.64, weakening monotonically as the broken runs g
 Among those seven (ADE 0.70–0.82, PDMS 0.805–0.841) it also inverts in places:
 dropout 0.2 fits better than the unregularised baseline (ADE 0.768 vs 0.820) and
 scores worse (0.805 vs 0.818). Two regularisers that improve validation L1 by
-comparable amounts — wd 1e-4 by 0.032, dropout 0.2 by 0.024 — move the score
-+0.024 and −0.012, both intervals excluding zero. And *within* a run the per-scene
-correlation between displacement error and PDMS never exceeds 0.38 in magnitude,
-so the loss does not tell you which scenes will fail either. Every figure in this
-paragraph is recomputed from the committed CSV in
-[`results/navtest/openloop_summary.md`](results/navtest/openloop_summary.md),
-which `analysis/analyze_openloop_csv.py` regenerates and the tests rebuild.
+comparable amounts — wd 1e-4 by 0.032, dropout 0.2 by 0.024 — move the score +0.024
+and −0.012, both scene-level intervals excluding zero. Resampling whole logs keeps
+the weight-decay gain (+0.024 [+0.013, +0.034]) but not the dropout loss (−0.012
+[−0.030, +0.003]; [log-cluster intervals](results/navtest/clustered.md)), so the
+opposite signs are only established at the scene level. And *within* a run the
+per-scene correlation between displacement error and PDMS never exceeds 0.38 in
+magnitude, so the loss does not tell you which scenes will fail either. Every figure
+in this paragraph is recomputed from the committed CSV in
+[`results/navtest/openloop_summary.md`](results/navtest/openloop_summary.md), which
+`analysis/analyze_openloop_csv.py` regenerates and the tests rebuild.
 
 ## What changed when the split changed
 
@@ -197,6 +242,40 @@ architecture, the same model beats that follower by 0.038. Training data and
 evaluation split changed together, so the reversal is not attributed to either
 one; what it does show is that the old conclusion was stated as if it were a
 statement about the method.
+
+## Where the planners fail
+
+Pre-registered in [`docs/FAILURE_TAXONOMY.md`](docs/FAILURE_TAXONOMY.md) before
+any rate was computed; tables and commands in
+[`results/failure_taxonomy/`](results/failure_taxonomy/README.md). Every navtest
+scene gets eight features with fixed bins (city, speed, command, lead vehicle,
+junction, curvature, lane change, stop-and-go); failure rates and the headline
+effects are broken down by each, with log- and session-clustered bootstrap
+intervals.
+
+- **The map gain is a free-flow effect, not a turn effect.** Scenes without a
+  lead vehicle carry 53% of the learned map gain (+0.181 overall), and in fast
+  scenes it is +0.419. It is not larger on curved routes (pre-registered H1:
+  +0.017 [−0.014, +0.048], not supported). It works through drivable-area
+  compliance: the DAC failure rate drops by 16.3 points.
+- **The box penalty shows up as more drivable-area and TTC failures, not slower
+  plans, and it is concentrated.** Adding boxes to the map
+  model (−0.041) adds drivable-area failures (+3.3 points) and TTC failures
+  (+2.3 points), but not slower plans (−0.2 points). Singapore's 1,914 scenes,
+  from two sessions, carry 54% of it; without Singapore it is −0.022 and seed 1
+  is no longer significant, while the map × boxes interaction survives (−0.059).
+- **Clustering changes verdicts.** 11 of 104 category-level intervals change
+  verdict between a scene-level bootstrap and the clustered ones, which are a
+  median 2.1× wider.
+- **Root causes.** 120 failures (24 per stratum, at most one per log), re-scored
+  with the unchanged scorer, reproduce the committed scores to 5e-07. DAC is the
+  first failure in 78 of them; when the plan first leaves the road it is a median
+  0.63 m from the human path, and none of those corners lies on a mapped lane
+  that the drivable area misses.
+
+Caveats: features are tested one at a time and are correlated; `lane_change` and
+`stop_go` use the logged future; and navtest had already shaped earlier
+hypotheses here, so "confirmatory" only means "specified in advance".
 
 ## Scope and limitations
 
@@ -382,10 +461,12 @@ analysis/   ladder_io.py (shared loading + bootstrap)
             build_features.py, train_ladder.py   navtrain feature extraction and cell training
             analyze_openloop.py (writes that CSV in the workspace), summarize_pdm.py,
             export_per_scene.py   workspace-side tools: they need the devkit and the features
+            failure_taxonomy_{core,features,analyze,cases,verify}.py   the pre-registered failure taxonomy
 tests/      bootstrap sanity; every report regenerates byte for byte from the committed CSVs
 scripts/    bash runners for caching, scoring and training + env.sh; the older PowerShell runners
-results/    per_scene/ (563) and navtest/ (12,146): CSVs, reports, figures
+results/    per_scene/ (563), navtest/ (12,146) and failure_taxonomy/: CSVs, reports, figures
 docs/       WINDOWS.md — the four portability fixes and two CPU performance traps
+            FAILURE_TAXONOMY.md — the taxonomy's pre-registration and its deviations
 ```
 
 ## Reproducing
