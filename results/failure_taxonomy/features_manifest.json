@@ -81,35 +81,35 @@
   "finished_utc": "2026-10-27T17:36:50Z",
   "inputs": {
     "feature_archive": {
-      "path": "E:\\navsim_workspace\\exp\\features\\features_navtest.npz",
+      "path": "<NAVSIM_WORKSPACE>\\exp\\features\\features_navtest.npz",
       "scenes": 12146,
       "sha256": "2abc272f6a95c56cc030119e87f86c35a46b0ab37d97c98c71da83013f3aea1b"
     },
     "maps": {
       "sg-one-north": {
-        "gpkg": "E:\\navsim_workspace\\dataset\\maps\\sg-one-north\\9.17.1964\\map.gpkg",
+        "gpkg": "<NAVSIM_WORKSPACE>\\dataset\\maps\\sg-one-north\\9.17.1964\\map.gpkg",
         "intersections": 385,
         "projected_crs": "epsg:32648"
       },
       "us-ma-boston": {
-        "gpkg": "E:\\navsim_workspace\\dataset\\maps\\us-ma-boston\\9.12.1817\\map.gpkg",
+        "gpkg": "<NAVSIM_WORKSPACE>\\dataset\\maps\\us-ma-boston\\9.12.1817\\map.gpkg",
         "intersections": 369,
         "projected_crs": "epsg:32619"
       },
       "us-nv-las-vegas-strip": {
-        "gpkg": "E:\\navsim_workspace\\dataset\\maps\\us-nv-las-vegas-strip\\9.15.1915\\map.gpkg",
+        "gpkg": "<NAVSIM_WORKSPACE>\\dataset\\maps\\us-nv-las-vegas-strip\\9.15.1915\\map.gpkg",
         "intersections": 522,
         "projected_crs": "epsg:32611"
       },
       "us-pa-pittsburgh-hazelwood": {
-        "gpkg": "E:\\navsim_workspace\\dataset\\maps\\us-pa-pittsburgh-hazelwood\\9.17.1937\\map.gpkg",
+        "gpkg": "<NAVSIM_WORKSPACE>\\dataset\\maps\\us-pa-pittsburgh-hazelwood\\9.17.1937\\map.gpkg",
         "intersections": 145,
         "projected_crs": "epsg:32617"
       }
     },
     "raw_logs": {
       "files_read": 136,
-      "path": "E:\\navsim_workspace\\dataset\\navsim_logs\\test"
+      "path": "<NAVSIM_WORKSPACE>\\dataset\\navsim_logs\\test"
     },
     "token_log": {
       "path": "results/navtest/per_scene/token_log.csv.gz",

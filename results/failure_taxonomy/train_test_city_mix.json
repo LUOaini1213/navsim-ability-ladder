@@ -1,6 +1,6 @@
 {
   "navtest": {
-    "archive": "E:\\navsim_workspace\\exp\\features\\features_navtest.npz",
+    "archive": "<NAVSIM_WORKSPACE>\\exp\\features\\features_navtest.npz",
     "cities": {
       "boston": {
         "logs": 51,
@@ -31,7 +31,7 @@
     "sha256": "2abc272f6a95c56cc030119e87f86c35a46b0ab37d97c98c71da83013f3aea1b"
   },
   "navtrain": {
-    "archive": "E:\\navsim_workspace\\exp\\features\\features_navtrain.npz",
+    "archive": "<NAVSIM_WORKSPACE>\\exp\\features\\features_navtrain.npz",
     "cities": {
       "boston": {
         "logs": 229,

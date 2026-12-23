@@ -778,7 +778,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', choices=['select', 'score', 'report'])
     ap.add_argument('--out', required=True)
-    ap.add_argument('--workspace', default=os.environ.get('NAVSIM_WORKSPACE', 'E:/navsim_workspace'))
+    ap.add_argument('--workspace', default=os.environ.get('NAVSIM_WORKSPACE') or str(Path.home() / 'navsim_workspace'))
     ap.add_argument('--source', choices=['archive', 'scene'], default='archive')
     ap.add_argument('--city', default=None, help='scene source: only cases of this city')
     ap.add_argument('--threads', type=int, default=1)

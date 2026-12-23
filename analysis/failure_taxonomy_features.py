@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Extract the pre-registered scene features for every navtest scene.
 
-    $env:NAVSIM_WORKSPACE = 'E:\\navsim_workspace'; . .\\scripts\\env.ps1
+    $env:NAVSIM_WORKSPACE = 'D:\\path\\to\\navsim_workspace'; . .\\scripts\\env.ps1
     & $env:NAVSIM_PYTHON -X utf8 analysis\\failure_taxonomy_features.py --out results\\failure_taxonomy
 
 Inputs (read only)
@@ -169,7 +169,7 @@ def city_mix(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--workspace', default=os.environ.get('NAVSIM_WORKSPACE', 'E:/navsim_workspace'))
+    ap.add_argument('--workspace', default=os.environ.get('NAVSIM_WORKSPACE') or str(Path.home() / 'navsim_workspace'))
     ap.add_argument('--out', required=True)
     ap.add_argument('--threads', type=int, default=1)
     ap.add_argument('--min-free-mb', type=float, default=1200.0)
